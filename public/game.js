@@ -76,9 +76,9 @@ const LEVELS=[
   items:[{x:160,h:0},{x:411,h:92},{x:588,h:60}],
   enemies:[{x:340,h:0,pattern:"mix"},{x:765,h:0,move:"ambush",pattern:"leap"},{x:885,h:0,move:"ambush",pattern:"rain"},{x:1045,h:0,boss:true,pattern:"mix"}]}
 ];
-const GRAVITY=560,JUMP=212,AIR_JUMP=200;
+const GRAVITY=560,JUMP=200,AIR_JUMP=185;
 function enemySpecs(zone=play.zone){
- return LEVELS[zone].enemies.map((e,i)=>({key:zone+":"+i,max:e.boss?40:e.elite?12+zone*3:8+zone*2,boss:!!e.boss,elite:!!e.elite,range:0,move:"stay",...e,...SCHOOL_ENEMIES[zone],tip:PATTERN_TIPS[e.pattern]}));
+ return LEVELS[zone].enemies.map((e,i)=>({key:zone+":"+i,max:e.boss?100:e.elite?36+zone*6:24+zone*4,boss:!!e.boss,elite:!!e.elite,range:0,move:"stay",...e,...SCHOOL_ENEMIES[zone],tip:PATTERN_TIPS[e.pattern]}));
 }
 function damage(key){return play.battles?.[key]||0;}
 function charge(){return play.energy||0;}
@@ -141,7 +141,7 @@ function hurt(sourceX,label){
  if(guarding()){
   invincible=.35;play.energy=Math.min(8,charge()+1);sparks.push({x,y:110-py,t:0,label:"BLOCK!"});note("방어 성공! 에너지 +1 · 이제 반격!");chime([440,880]);update();return;
  }
- play.hp=Math.max(0,play.hp-1);invincible=2;hurtFlash=.25;
+ play.hp=Math.max(0,play.hp-1);invincible=1.35;hurtFlash=.25;
  x=Math.max(16,Math.min(zoneLayout().width-16,x+(x<sourceX?-20:20)));
  if(stand!==null){stand=null;jumps=1;}
  sparks.push({x,y:110-py,t:0,label:"-1 HP"});chime([220,165]);
@@ -151,11 +151,11 @@ function hurt(sourceX,label){
 }
 function enemyAttack(e,m){
  const dir=m.dir,base=m.y;
- if(m.pattern==="wave")hazards.push({kind:"wave",x:m.x,y:145,base,vx:dir*85,age:0,life:4,source:m.x});
- if(m.pattern==="throw")for(let i=0;i<2;i++)hazards.push({kind:"snack",x:m.x-dir*i*25,y:124-i*7,base,vx:dir*(80+i*12),age:-i*.35,life:4,source:m.x});
- if(m.pattern==="rain")for(const offset of [-25,0,25])hazards.push({kind:"rain",x:m.aim+offset,y:34,base:0,vx:0,age:0,life:1.8,source:m.x,wait:.85});
- if(m.pattern==="bounce")hazards.push({kind:"ball",x:m.x,y:134,base,vx:dir*80,age:0,life:4,source:m.x});
- if(m.pattern==="leap")m.vx=Math.max(-120,Math.min(120,(m.aim-m.x)/.7));
+ if(m.pattern==="wave")hazards.push({kind:"wave",x:m.x,y:145,base,vx:dir*120,age:0,life:4,source:m.x});
+ if(m.pattern==="throw")for(let i=0;i<2;i++)hazards.push({kind:"snack",x:m.x-dir*i*25,y:124-i*7,base,vx:dir*(110+i*15),age:-i*.25,life:4,source:m.x});
+ if(m.pattern==="rain")for(const offset of [-25,0,25])hazards.push({kind:"rain",x:m.aim+offset,y:34,base:0,vx:0,age:0,life:1.5,source:m.x,wait:.55});
+ if(m.pattern==="bounce")hazards.push({kind:"ball",x:m.x,y:134,base,vx:dir*110,age:0,life:4,source:m.x});
+ if(m.pattern==="leap")m.vx=Math.max(-165,Math.min(165,(m.aim-m.x)/.7));
 }
 function combatTick(dt){
  if(dialog.open||document.hidden||window.GDPPaused)return false;
@@ -180,26 +180,26 @@ function combatTick(dt){
   }
   if(m.phase==="idle"){
    m.x+=(homeX(e)-m.x)*Math.min(1,dt*6);
-   if(Math.abs(x-m.x)>135){m.t=0;}
-   else if(m.t>(e.boss?1.1:1.5)){m.phase="windup";m.t=0;m.dir=x<m.x?-1:1;m.aim=x;m.pattern=e.pattern==="mix"?["rush","wave","rain","leap"][m.cycle%4]:e.pattern;}
-  }else if(m.phase==="windup"&&m.t>(e.boss?.9:1.15)){
+   if(Math.abs(x-m.x)>165){m.t=0;}
+   else if(m.t>(e.boss?.7:.95)){m.phase="windup";m.t=0;m.dir=x<m.x?-1:1;m.aim=x;m.pattern=e.pattern==="mix"?["rush","wave","rain","leap"][m.cycle%4]:e.pattern;}
+  }else if(m.phase==="windup"&&m.t>(e.boss?.6:.8)){
    m.phase="attack";m.t=0;enemyAttack(e,m);chime([180+play.zone*35]);
   }else if(m.phase==="attack"){
-   if(m.pattern==="rush")m.x=Math.max(e.x-70,Math.min(e.x+70,m.x+m.dir*140*dt));
+   if(m.pattern==="rush")m.x=Math.max(e.x-70,Math.min(e.x+70,m.x+m.dir*190*dt));
    if(m.pattern==="leap"){m.x=Math.max(Math.max(20,e.x-120),Math.min(e.x+120,m.x+m.vx*dt));m.y=e.h+Math.sin(Math.PI*Math.min(1,m.t/.7))*46;}
    if(m.t>(m.pattern==="leap"?.7:.42)){m.y=e.h;m.phase="recover";m.t=0;m.cycle++;}
   }else if(m.phase==="recover"){
    if(m.pattern!=="leap")m.x+=(homeX(e)-m.x)*Math.min(1,dt*5);
-   if(m.t>1.3){m.phase="idle";m.t=0;}
+   if(m.t>.95){m.phase="idle";m.t=0;}
   }
-  if(Math.abs(m.x-x)<13&&Math.abs(m.y-py)<22)hurt(m.x,e.name);
+  if(Math.abs(m.x-x)<18&&Math.abs(m.y-py)<26)hurt(m.x,e.name);
  }
  for(const hazard of hazards){
   hazard.age+=dt;if(hazard.age<0)continue;
   if(hazard.kind==="rain"){if(hazard.age>hazard.wait)hazard.y+=220*dt;}
   else {hazard.x+=hazard.vx*dt;if(hazard.kind==="ball")hazard.y=137-Math.abs(Math.sin(hazard.age*7))*27;}
   const playerY=149-py-19;
-  if(Math.abs(hazard.x-x)<10&&Math.abs(hazard.y-hazard.base-playerY)<(hazard.kind==="wave"?22:20))hurt(hazard.source,hazard.kind==="wave"?"종소리 파동":"몬스터 공격");
+  if(Math.abs(hazard.x-x)<13&&Math.abs(hazard.y-hazard.base-playerY)<(hazard.kind==="wave"?22:20))hurt(hazard.source,hazard.kind==="wave"?"종소리 파동":"몬스터 공격");
  }
  hazards=hazards.filter(h=>h.age<h.life&&h.y<170&&h.x>0&&h.x<zoneLayout().width);
  for(const shot of shots){shot.t+=dt;if(shot.t>=shot.duration&&!shot.finished){shot.finished=true;if(shot.target)hitEnemy(shot.target,shot.power,shot);}}
@@ -241,7 +241,7 @@ function miniNeeded(){return [1,3,4].includes(play.zone)&&!play.minis?.[play.zon
 function missionDone() { return recordsDone() && enemiesDone() && !miniNeeded(); }
 function platsAt(time){
   return LEVELS[play.zone].plats.map(p=>{
-    const swing=p.move?(Math.sin(time*p.move.speed*.7)+1)/2*p.move.range:0;
+    const swing=p.move?(Math.sin(time*p.move.speed)+1)/2*p.move.range:0;
     return {x:p.x+(p.move?.axis==="x"?swing:0),w:p.w,h:p.h+(p.move?.axis==="y"?swing:0),moving:p.move?.axis||""};
   });
 }
@@ -266,12 +266,12 @@ function physics(dt){
   if(stand!==null){
     const p=now[stand],q=before[stand];
     x+=p.x-q.x;py=p.h;
-    if(x<p.x-8||x>p.x+p.w+8){stand=null;vy=0;jumps=1;}
+    if(x<p.x-5||x>p.x+p.w+5){stand=null;vy=0;jumps=1;}
   }
   if(stand===null&&(py>0||vy>0)){
     const prev=py;vy-=GRAVITY*dt;py+=vy*dt;
     if(vy<=0&&dropT<=0)for(const [i,p] of now.entries()){
-      if(prev>=before[i].h-1.5&&py<=p.h&&x>=p.x-8&&x<=p.x+p.w+8){py=p.h;vy=0;stand=i;jumps=0;offGround=true;break;}
+      if(prev>=before[i].h-1.5&&py<=p.h&&x>=p.x-5&&x<=p.x+p.w+5){py=p.h;vy=0;stand=i;jumps=0;offGround=true;break;}
     }
     if(stand===null&&py<=0){py=0;vy=0;jumps=0;offGround=false;}
   }

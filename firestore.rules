@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function classHintOk(changed, next, prev) {
+      return !changed.hasAny(['hint','serial'])
+        || (next.hint is int && next.hint >= 0 && next.hint < 5 && next.serial == prev.serial + 1);
+    }
+    function classMoveOk(changed, next, prev) {
+      return !changed.hasAny(['stage','move'])
+        || (next.stage is int && next.stage >= 1 && next.stage <= 3 && next.move == prev.get('move', 0) + 1);
+    }
+    function validRoom(room) { return room.matches('^[A-Z0-9]{4,16}$'); }
+    function validAnswers(a, game) {
+      return a is list && a.size() == (game ? 20 : 10)
+        && (game ? a[0] is int && a[0] >= 0 && a[0] <= 2 &&
+          a[1] is int && a[1] >= 0 && a[1] <= 2 &&
+          a[2] is int && a[2] >= 0 && a[2] <= 2 &&
+          a[3] is int && a[3] >= 0 && a[3] <= 2 &&
+          a[4] is int && a[4] >= 0 && a[4] <= 2 &&
+          a[5] is int && a[5] >= 0 && a[5] <= 2 &&
+          a[6] is int && a[6] >= 0 && a[6] <= 2 &&
+          a[7] is int && a[7] >= 0 && a[7] <= 2 &&
+          a[8] is int && a[8] >= 0 && a[8] <= 2 &&
+          a[9] is int && a[9] >= 0 && a[9] <= 2 &&
+          a[10] is int && a[10] >= 0 && a[10] <= 2 &&
+          a[11] is int && a[11] >= 0 && a[11] <= 2 &&
+          a[12] is int && a[12] >= 0 && a[12] <= 2 &&
+          a[13] is int && a[13] >= 0 && a[13] <= 2 &&
+          a[14] is int && a[14] >= 0 && a[14] <= 2 &&
+          a[15] is int && a[15] >= 0 && a[15] <= 2 &&
+          a[16] is int && a[16] >= 0 && a[16] <= 2 &&
+          a[17] is int && a[17] >= 0 && a[17] <= 2 &&
+          a[18] is int && a[18] >= 0 && a[18] <= 2 &&
+          a[19] is int && a[19] >= 0 && a[19] <= 2
+        : a[0] is bool &&
+          a[1] is bool &&
+          a[2] is bool &&
+          a[3] is bool &&
+          a[4] is bool &&
+          a[5] is bool &&
+          a[6] is bool &&
+          a[7] is bool &&
+          a[8] is bool &&
+          a[9] is bool);
+    }
+    function quizScore(a) { return (a[0] == true ? 1 : 0) +
+        (a[1] == false ? 1 : 0) +
+        (a[2] == false ? 1 : 0) +
+        (a[3] == true ? 1 : 0) +
+        (a[4] == true ? 1 : 0) +
+        (a[5] == false ? 1 : 0) +
+        (a[6] == true ? 1 : 0) +
+        (a[7] == false ? 1 : 0) +
+        (a[8] == true ? 1 : 0) +
+        (a[9] == false ? 1 : 0); }
+    function gameScore(a) { return (a[0] == 0 ? 100 : 0) +
+        (a[1] == 1 ? 100 : 0) +
+        (a[2] == 0 ? 100 : 0) +
+        (a[3] == 1 ? 100 : 0) +
+        (a[4] == 0 ? 100 : 0) +
+        (a[5] == 1 ? 100 : 0) +
+        (a[6] == 0 ? 100 : 0) +
+        (a[7] == 0 ? 100 : 0) +
+        (a[8] == 1 ? 100 : 0) +
+        (a[9] == 0 ? 100 : 0) +
+        (a[10] == 1 ? 100 : 0) +
+        (a[11] == 0 ? 100 : 0) +
+        (a[12] == 1 ? 100 : 0) +
+        (a[13] == 0 ? 100 : 0) +
+        (a[14] == 1 ? 100 : 0) +
+        (a[15] == 0 ? 100 : 0) +
+        (a[16] == 1 ? 100 : 0) +
+        (a[17] == 0 ? 100 : 0) +
+        (a[18] == 2 ? 100 : 0) +
+        (a[19] == 2 ? 100 : 0); }
+    match /gdp_rooms/{room}/scores/{userId} {
+      allow get, list: if signedIn() && (validRoom(room) || room.matches('^ADVENTURE:[A-Z0-9]{4,16}$'));
+      allow create: if signedIn() && request.auth.uid == userId
+        && (validRoom(room) || room.matches('^ADVENTURE:[A-Z0-9]{4,16}$'))
+        && request.resource.data.keys().hasOnly(['nickname','answers','score'])
+        && request.resource.data.keys().hasAll(['nickname','answers','score'])
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() >= 1 && request.resource.data.nickname.size() <= 12
+        && validAnswers(request.resource.data.answers,room.matches('^ADVENTURE:[A-Z0-9]{4,16}$'))
+        && request.resource.data.score == (room.matches('^ADVENTURE:[A-Z0-9]{4,16}$') ? gameScore(request.resource.data.answers) : quizScore(request.resource.data.answers));
+      allow update, delete: if false;
+    }
+    match /gdp_classes/{room} {
+      allow get: if signedIn() && validRoom(room);
+      allow list: if false;
+      allow create: if signedIn() && room.matches('^GDP[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['owner','serial','hint','stage','move','pause'])
+        && request.resource.data.keys().hasAll(['owner','serial','hint'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.serial == 0 && request.resource.data.hint == -1
+        && request.resource.data.get('stage',0) == 0 && request.resource.data.get('move',0) == 0
+        && request.resource.data.get('pause',false) == false;
+      allow update: if signedIn() && resource.data.owner == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hint','serial','stage','move','pause'])
+        && classHintOk(request.resource.data.diff(resource.data).affectedKeys(), request.resource.data, resource.data)
+        && classMoveOk(request.resource.data.diff(resource.data).affectedKeys(), request.resource.data, resource.data)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pause']) || request.resource.data.pause is bool);
+      allow delete: if false;
+    }
+  }
+}

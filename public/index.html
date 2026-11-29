@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f7f3">
+<title>GDP 탐구소</title>
+<meta name="description" content="세계 GDP를 비교하고 생활 속 생산을 분류하는 중학교 사회 수업 활동">
+<link rel="stylesheet" href="style.css">
+<script src="data.js" defer></script>
+<script src="cases.js" defer></script>
+<script src="app.js" defer></script>
+<link rel="stylesheet" href="game.css">
+<script src="game-data.js" defer></script>
+<script src="game-map.js" defer></script>
+<script src="game.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
+<script src="class.js" defer></script>
+<script type="module" src="firebase-api.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="#practice" aria-label="GDP 탐구소 홈">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>GDP 탐구소</span>
+    </a>
+    <nav aria-label="활동 메뉴">
+      <a href="#practice" data-page="practice">1. 사례 분류</a>
+      <a href="#game" data-page="game">2. 마을 탐험</a>
+      <a href="#quiz" data-page="quiz">3. 추가 퀴즈</a>
+      <a href="#ranking" data-page="ranking">세계 순위</a>
+    </nav>
+  </div>
+</header>
+<main class="frame">
+  <p id="lesson-notice" class="lesson-notice" role="status" hidden></p>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <span class="subject">중학교 사회 · 경제</span>
+      <h1 id="hero-title">GDP, 얼마나 만들었을까?</h1>
+      <p>GDP는 <strong>일정 기간</strong> 동안 <strong>한 나라 안</strong>에서 <strong>새로 생산한</strong><br class="desktop-break">
+        <strong>최종 재화와 서비스</strong>의 시장 가치 합계야.</p>
+      <p class="hero-purpose">GDP는 우리나라 안에서 재화와 서비스를 얼마나 많이 생산했는지 보여 줘. 그래서 국내 생산 활동이 얼마나 활발했는지 파악하는 데 쓰여.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
+      <span class="spark spark-one">✦</span><span class="spark spark-two">✦</span>
+      <span class="planet"></span><span class="planet planet-small"></span>
+      <div class="art-bars"><i></i><i></i><i></i></div>
+      <span class="bubble">GDP</span>
+    </div>
+  </section>
+  <section id="ranking" class="page-panel" aria-labelledby="rank-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="rank-title">세계 GDP 순위</h2>
+        <p>명목 GDP · 원화 환산</p>
+      </div>
+      <label class="year-label">기준 연도
+        <select id="year"><option value="2025">2025년</option><option value="2024">2024년</option></select>
+      </label>
+    </div>
+    <div class="ranking-grid">
+      <section class="card chart-card" aria-labelledby="chart-title">
+        <div class="card-heading">
+          <h3 id="chart-title">GDP 상위 10개 경제</h3>
+          <span class="unit">단위 · 조 원</span>
+        </div>
+        <div id="chart" class="chart"></div>
+        <p class="chart-key">1경 원 = 10,000조 원</p>
+        <p class="source"><span><a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD" target="_blank" rel="noopener noreferrer">GDP · 세계은행 ↗</a> <span aria-hidden="true">/</span> <a href="https://fred.stlouisfed.org/series/CCUSMA02KRA618N" target="_blank" rel="noopener noreferrer">환율 · OECD ↗</a></span><span id="coverage"></span></p>
+      </section>
+      <aside class="ranking-aside">
+        <section class="card search-card" aria-labelledby="search-title">
+          <h3 id="search-title">나라 찾기</h3>
+          <label class="search-label" for="country-search">나라 이름으로 순위와 GDP를 찾아봐.</label>
+          <div class="search-box">
+            <span aria-hidden="true" class="magnifier"></span>
+            <input id="country-search" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="matches" aria-autocomplete="list" placeholder="예: 대한민국, 브라질">
+            <ul id="matches" class="matches" role="listbox" aria-label="검색 결과" hidden></ul>
+          </div>
+          <div id="quick-countries" class="quick-countries" aria-label="빠른 나라 선택">
+            <button type="button" data-country="KOR">대한민국</button>
+            <button type="button" data-country="BRA">브라질</button>
+            <button type="button" data-country="VNM">베트남</button>
+          </div>
+          <div id="country-detail" class="country-detail" aria-live="polite"></div>
+        </section>
+        <section class="lesson-card" aria-labelledby="lesson-title">
+          <div class="lesson-icon" aria-hidden="true">✦</div>
+          <div><h3 id="lesson-title">GDP에 들어갈까?</h3>
+          <p>외국 회사가 한국 공장에서 만든 자동차는 어느 나라 GDP에 들어갈까?</p>
+          <a href="#practice">사례 분류 시작</a></div>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <section id="practice" class="page-panel" aria-labelledby="practice-title" hidden>
+    <div class="section-heading"><div><h2 id="practice-title">1. 사례 분류</h2><p>GDP 기준을 익혀 봐. 사례 분류를 마치면 마을 탐험이 열려.</p></div></div>
+    <div class="activity-grid">
+      <aside class="card guide">
+        <h3>판단할 때 살펴볼 것</h3>
+        <ol>
+          <li><strong>언제?</strong> 기준 기간인 올해에 생산했어?</li>
+          <li><strong>어디서?</strong> 국내에서 생산했어?</li>
+          <li><strong>새로 생산했어?</strong> 제품을 새로 만들거나 서비스를 제공했어?</li>
+          <li><strong>무엇을?</strong> 최종 재화나 서비스야?</li>
+        </ol>
+        <details><summary>GDP로 모든 걸 알 수 있을까?</summary><p>무급 가사 노동은 포함되지 않고, 지하경제는 파악하기 어려워. 환경오염 피해도 GDP에서 자동으로 빠지지 않아.</p></details>
+      </aside>
+      <div class="card activity-card" id="practice-body"></div>
+    </div>
+  </section>
+  <section id="quiz" class="page-panel" aria-labelledby="quiz-title" hidden>
+    <div class="section-heading"><div><h2 id="quiz-title">3. 추가 퀴즈 · 선택</h2><p>마을 탐험까지 끝내고 시간이 남으면 도전해. 새로운 사례 10개로 실력을 확인해 봐.</p></div></div>
+    <div class="card activity-card quiz-card" id="quiz-body"></div>
+    <section class="card activity-card quiz-card leaderboard" id="quiz-board" aria-label="반 퀴즈 순위" hidden></section>
+  </section>
+  <section id="game" class="page-panel game-page" aria-label="종암 GDP 스토리" hidden>
+    <div id="game-intro" class="game-intro">
+      <div class="game-cover">
+        <div class="game-cover-copy"><p>GDP 탐구소 · 픽셀 모험</p><h2>종암 GDP 스토리<br><small>학교 밖 생산 기록을 찾아라!</small></h2>
+          <p>올해 국내에서 얼마나 만들었을까? 기록을 찾아 구역마다 새 무기를 얻고, 발판을 뛰어올라 학교 몬스터와 한 판!</p></div>
+      </div>
+      <div class="game-entry card">
+        <form id="game-entry">
+          <h3>캐릭터 선택</h3><p>탐험 구역 6개 · 구역마다 문제 해결 → 새 무기 획득 → 학교 몬스터와 한 판</p>
+          <fieldset class="game-avatar-choice"><legend>회색 맨투맨 · 노란 J</legend><label><input type="radio" name="avatar" value="girl" checked><img src="/assets/student-girl.webp" alt="회색 맨투맨과 노란 J를 입은 여학생"><span>여학생</span></label><label><input type="radio" name="avatar" value="boy"><img src="/assets/student-boy.webp" alt="회색 맨투맨과 노란 J를 입은 남학생"><span>남학생</span></label></fieldset>
+          <div class="quiz-fields"><label>반 코드 <input id="game-room" placeholder="선생님이 준 코드" maxlength="16" autocomplete="off"></label><label>별명 <input id="game-nick" placeholder="예: 모찌" maxlength="12" autocomplete="off"></label></div>
+          <p id="game-entry-error" role="alert"></p>
+          <div class="game-buttons"><button type="button" id="game-resume" class="button primary" hidden>이어하기</button><button class="button primary">반과 함께 시작</button><button class="button" type="button" id="game-solo">혼자 시작</button></div>
+        </form>
+        <details class="game-teacher"><summary>교사용 · 반 코드와 NPC 힌트</summary><div id="game-teacher"></div></details>
+      </div>
+    </div>
+    <div id="game-playing" hidden>
+      <header class="game-hud">
+        <div><p id="game-chapter"></p><h2 id="game-zone"></h2></div>
+        <div class="game-stats"><span id="game-level"></span><span id="game-score"></span><button class="button" id="game-fullscreen" aria-pressed="false">전체화면</button><button class="button" id="game-settings">설정</button><button class="button" id="game-bag">가방</button><button class="button" id="game-sound" aria-pressed="false">소리 끔</button><button class="button" id="game-home">저장하고 나가기</button></div>
+      </header>
+      <div id="game-collection" class="game-collection"><button type="button" id="game-notebook" class="button" disabled>조사 수첩 · 미획득</button><div id="game-card-shelf" aria-label="획득한 개념 카드"></div></div>
+      <div class="game-scene">
+        <canvas id="game-canvas" width="400" height="172" aria-label="가로 스크롤 픽셀 마을"></canvas>
+        <p id="game-broadcast" role="status" hidden></p>
+        <div class="game-battlebar"><span id="game-hp" role="status"></span><span id="game-power" role="status">무기 없음</span><span id="game-enemies"></span><button type="button" id="game-attack" class="button primary">공격 · F</button><button type="button" id="game-skill" class="button">스킬 · G</button><button type="button" id="game-guard" class="button">방어 · H</button><button type="button" id="game-jump" class="button">점프 · Space</button><button type="button" id="game-inspect" class="button">조사 · E</button></div>
+        <div class="game-controls">
+          <div><button type="button" data-move="left" aria-label="왼쪽">←</button><button type="button" data-move="right" aria-label="오른쪽">→</button><button type="button" data-action="drop" aria-label="발판에서 내려가기">↓</button><button type="button" data-action="jump" aria-label="점프 (두 번 누르면 2단 점프)">점프</button></div>
+          <button type="button" class="game-action" data-action="interact" id="game-interact">조사</button>
+        </div>
+      </div>
+      <div hidden aria-hidden="true"><p id="game-danger"></p><p id="game-task"></p><p id="game-note"></p></div>
+    </div>
+    <div id="game-ending" class="card game-ending" hidden></div>
+    <dialog id="game-dialog" aria-labelledby="game-dialog-title"></dialog>
+  </section>
+</main>
+<footer class="frame site-footer"><span>GDP 탐구소</span><a href="https://www.bea.gov/data/gdp/gross-domestic-product" target="_blank" rel="noopener noreferrer">GDP 개념 출처 ↗</a></footer>
+<dialog id="answer-popup" aria-labelledby="answer-popup-title"><div class="answer-popup-content"></div></dialog>
+</body>
+</html>

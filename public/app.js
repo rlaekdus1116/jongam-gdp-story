@@ -207,6 +207,7 @@ document.addEventListener("pointerdown",(event) => {
 
 const LESSON_KEY="gdp-lesson-progress-v1";
 function storedJSON(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}}
+const PRACTICE_WRONG_WAIT=7000;
 let lesson=storedJSON(LESSON_KEY,{practiceAnswers:{},practiceSolved:[],practiceIndex:0,gameComplete:false});
 lesson.practiceAnswers ||= {};lesson.practiceSolved ||= [];
 function saveLesson(){try{localStorage.setItem(LESSON_KEY,JSON.stringify(lesson));}catch{}}
@@ -226,16 +227,24 @@ const practiceAnswers = new Map(PRACTICE.flatMap((item,i)=>Object.hasOwn(lesson.
 let popupTimer=0;
 const answerPopup=$("answer-popup");
 function cancelFeedback(){clearTimeout(popupTimer);popupTimer=0;if(answerPopup.open)answerPopup.close();}
-function answerNotice(right,reason="",retry=null){
- cancelFeedback();const content=answerPopup.querySelector(".answer-popup-content");content.replaceChildren();answerPopup.className=right?"answer-right":"answer-wrong";
+let waitTimer=0;
+function answerNotice(right,reason="",retry=null,waitUntil=0){
+ cancelFeedback();clearInterval(waitTimer);const content=answerPopup.querySelector(".answer-popup-content");content.replaceChildren();answerPopup.className=right?"answer-right":"answer-wrong";
  const icon=document.createElement("div");icon.className="answer-mark";icon.textContent=right?"✓":"✕";icon.setAttribute("aria-hidden","true");
  const title=document.createElement("h3");title.id="answer-popup-title";title.textContent=right?"정답이에요!":"오답이에요";content.append(icon,title);
  if(reason){const text=document.createElement("p");text.textContent=reason;content.append(text);}
- if(retry){const button=document.createElement("button");button.className="button primary";button.textContent="다시 풀기";button.onclick=()=>{cancelFeedback();retry();};content.append(button);}
+ if(retry){const button=document.createElement("button");button.className="button primary";button.textContent="다시 풀기";button.onclick=()=>{if(Date.now()<waitUntil)return;clearInterval(waitTimer);cancelFeedback();retry();};
+  // 찍기 방지: 틀리면 해설을 읽는 동안 정해진 시간 뒤에만 다시 풀 수 있다.
+  if(waitUntil>Date.now()){
+   const tip=document.createElement("p");tip.className="answer-wait";tip.textContent="찍으면 손해! 해설을 읽고 다시 풀어 봐.";content.append(tip);
+   const tick=()=>{const left=Math.ceil((waitUntil-Date.now())/1000);if(left>0){button.disabled=true;button.textContent=left+"초 뒤 다시 풀기";}else{clearInterval(waitTimer);button.disabled=false;button.textContent="다시 풀기";}};
+   tick();waitTimer=setInterval(tick,250);
+  }
+  content.append(button);}
  answerPopup.showModal();
  if(right)popupTimer=setTimeout(()=>{cancelFeedback();document.querySelector('.page-panel:not([hidden]) [data-question]')?.focus();},900);
 }
-answerPopup.addEventListener("cancel",event=>{event.preventDefault();if(answerPopup.className==="answer-wrong"){cancelFeedback();}});
+answerPopup.addEventListener("cancel",event=>{event.preventDefault();if(answerPopup.className==="answer-wrong"&&!answerPopup.querySelector("button:disabled")){cancelFeedback();}});
 function progress(index,length,caption) {
  return '<div class="progress-info"><strong>'+(index+1)+' / '+length+'</strong><span>'+caption+'</span></div><div class="progress-track" aria-hidden="true"><span style="width:'+((index+1)/length*100)+'%"></span></div>';
 }
@@ -273,9 +282,11 @@ $("practice-body").addEventListener("click",event=>{
  if(choice){
   const item=practiceItems()[practiceIndex],id=PRACTICE.indexOf(item),answer=choice.dataset.answer==='true';
   if(lesson.practiceSolved.includes(id))return;
+  // 새로고침으로 기다림을 건너뛰지 못하게 남은 시간을 저장해 둔다.
+  if(Date.now()<(lesson.practiceWaitUntil||0)){answerNotice(false,lesson.practiceWaitReason||"",()=>renderPractice('[data-question]'),lesson.practiceWaitUntil);return;}
   if(!practiceAnswers.has(item)){practiceAnswers.set(item,answer);lesson.practiceAnswers[id]=answer;}
   const right=answer===item[2];if(right){lesson.practiceSolved.push(id);saveLesson();advancePractice();answerNotice(true);}
-  else{saveLesson();answerNotice(false,item[3],()=>renderPractice('[data-question]'));}
+  else{lesson.practiceWaitUntil=Date.now()+PRACTICE_WRONG_WAIT;lesson.practiceWaitReason=item[3];saveLesson();answerNotice(false,item[3],()=>renderPractice('[data-question]'),lesson.practiceWaitUntil);}
  }
 });
 

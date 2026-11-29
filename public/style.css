@@ -172,3 +172,6 @@ body.game-playing-mode #lesson-notice{display:none}
 .class-qr-code{font-size:clamp(30px,6vw,44px);font-weight:bold;letter-spacing:.08em;color:#513781;margin:8px 0 2px}
 .class-qr-dialog .button{margin-top:14px;min-width:140px}
 @media (max-width:640px){.class-bar{font-size:14px}.class-bar .button{min-height:40px;padding:7px 11px}}
+
+.answer-wait{font-weight:bold;color:#a74b42;margin-top:6px}
+#answer-popup .button:disabled{opacity:.55;cursor:not-allowed}

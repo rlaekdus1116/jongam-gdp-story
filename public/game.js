@@ -579,7 +579,7 @@ function inspect(id) {
  }))),potions]);
 }
 function reasonChoices(id){
- const choices=[{text:decisions[id].reason,right:true},...GDP_REASON_DISTRACTORS[id].map(text=>({text,right:false}))];
+ const choices=[{text:GDP_REASON_CHOICES[id],right:true},...GDP_REASON_DISTRACTORS[id].map(text=>({text,right:false}))];
  const shift=(id+1)%3;return choices.slice(shift).concat(choices.slice(0,shift));
 }
 function pickReason(id,selected) {

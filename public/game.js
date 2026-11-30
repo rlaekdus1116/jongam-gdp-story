@@ -205,7 +205,7 @@ function combatTick(dt){
  for(const shot of shots){shot.t+=dt;if(shot.t>=shot.duration&&!shot.finished){shot.finished=true;if(shot.target)hitEnemy(shot.target,shot.power,shot);}}
  shots=shots.filter(shot=>!shot.finished);sparks.forEach(s=>s.t+=dt);sparks=sparks.filter(s=>s.t<.75);
  const active=liveEnemies().find(e=>Math.abs(e.x-x)<150);
- $("game-danger").textContent=active?(active.phase==="windup"?"공격 예고! "+active.tip:active.phase==="recover"?"빈틈! 지금 반격해":"상대 · "+active.name+" · "+active.tip):"자유 이동 · Space 점프(2단) · F 공격 · H 방어";
+ $("game-danger").textContent=active?(active.phase==="windup"?"공격 예고! "+active.tip:active.phase==="recover"?"빈틈! 지금 반격해":"상대 · "+active.name+" · "+active.tip):"이동 ←→/AD · 점프 ↑/W/Space(2단) · F 공격 · Q 스킬 · H 방어";
  return true;
 }
 
@@ -342,7 +342,7 @@ function update() {
   $("game-task").textContent=!play.bag ? "다연쌤 옆의 조사 수첩을 주워 봐."
     : !play.runes[play.zone] ? "반짝이는 개념 카드를 주워 봐."
     : pending ? (play.zone===3?"분류기 카드 ":"조사 기록 ")+pending+"개 남았어."
-    : !enemiesDone()?"F 콤보 · G 스킬 · H 방어로 승리해 봐!"
+    : !enemiesDone()?"F 콤보 · Q 스킬 · H 방어로 승리해 봐!"
     : miniNeeded()?"포털에서 남은 활동에 도전해!"
     : "오른쪽 포털이 열렸어 · "+z.exit;
 }
@@ -602,7 +602,7 @@ function resolve(id,first) {
  if(q.reward==="bike")play.mounted=true;if(q.reward==="bell")play.bell=true;
  save();update();chime(first?[523,659,784]:[440,587]);
  const reward=q.reward==="bike"?"코랄 자전거 획득! 앉아서 타고 달려 보자.":q.reward==="bell"?"딸랑이 종 획득!":"조사 기록 +1 · XP +18";
-  show("정답이에요!",[result(first?"판단과 이유 모두 정답":"재도전 정답 · 조사 완료",true),para(reward,"game-reward"),...(newWeapon?[para("새 무기 「"+weapon().name+"」 획득! · "+weapon().tip+" · 공격 F · 스킬 G","game-reward")]:[])]);
+  show("정답이에요!",[result(first?"판단과 이유 모두 정답":"재도전 정답 · 조사 완료",true),para(reward,"game-reward"),...(newWeapon?[para("새 무기 「"+weapon().name+"」 획득! · "+weapon().tip+" · 공격 F · 스킬 Q","game-reward")]:[])]);
   autoAfter(()=>{if(conveyor!==null){const next=zoneIds().find(item=>!completed(item));if(next!==undefined){conveyor=next;inspect(next);return;}}dialog.close();},newWeapon||q.reward?1500:1000);
 }
 function jump() {
@@ -625,7 +625,7 @@ function act(action) {
 }
 window.addEventListener("keydown",event=>{
   if(!started()||dialog.open||/INPUT|SELECT|TEXTAREA/.test(event.target.tagName))return;
-  const action={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"jump",ArrowDown:"drop",KeyW:"jump",KeyE:"interact",KeyF:"attack",KeyG:"skill",KeyH:"guard",ShiftLeft:"guard",KeyB:"notebook",Space:"jump"}[event.code];
+  const action={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"jump",ArrowDown:"drop",KeyA:"left",KeyD:"right",KeyW:"jump",KeyS:"drop",KeyE:"interact",KeyF:"attack",KeyQ:"skill",KeyG:"skill",KeyH:"guard",ShiftLeft:"guard",KeyB:"notebook",Space:"jump"}[event.code];
   if(!action)return;
   event.preventDefault();
   if(action==="left"||action==="right") held.add(action);
@@ -636,7 +636,7 @@ window.addEventListener("keydown",event=>{
 window.addEventListener("keyup",event=>{
   if(event.code==="KeyF"){held.delete("attack");}
   if(event.code==="KeyH"||event.code==="ShiftLeft")held.delete("guard");
-  if(event.code==="ArrowLeft"||event.code==="ArrowRight"){held.delete(event.code==="ArrowLeft"?"left":"right");if(started())save();}
+  if(["ArrowLeft","ArrowRight","KeyA","KeyD"].includes(event.code)){held.delete(event.code==="ArrowLeft"||event.code==="KeyA"?"left":"right");if(started())save();}
 });
 window.addEventListener("blur",()=>{held.clear();bufferedAttack=null;if(started())save();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){held.clear();bufferedAttack=null;if(play)save();}});
